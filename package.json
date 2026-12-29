@@ -1,0 +1,66 @@
+{
+  "name": "evangelion-watchface",
+  "author": "Stylow",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "MAGI-01 NERV",
+    "uuid": "503bfc59-a6fa-46ad-ae8b-e9b9622eea94",
+    "sdkVersion": "3",
+    "manifestVersion": 2,
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "location",
+      "configurable"
+    ],
+    "usesPermissions": [
+      "Location",
+      "Health",
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api.open-meteo.com"
+          ]
+        }
+      }
+    ],
+    "messageKeys": [
+      "Temperature",
+      "TemperatureUnit",
+      "RequestWeather"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_NERV_LOGO",
+          "file": "images/nerv_logo.png",
+          "memoryFormat": "Smallest"
+        },
+        {
+          "type": "font",
+          "name": "FONT_EVA_JP_12",
+          "file": "fonts/PixelMplus12-Regular.ttf",
+          "characterRegex": "[0-9A-Za-z:%°/\\-\\. 特務機関非常事態現在時刻活動限界まで主電源供給システム月日火水木金土曜]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_EVA_JP_10",
+          "file": "fonts/PixelMplus10-Regular.ttf",
+          "characterRegex": "[0-9A-Za-z:%°/\\-\\. 特務機関非常事態現在時刻活動限界まで主電源供給システム月日火水木金土曜]"
+        }
+      ]
+    }
+  }
+}
