@@ -43,7 +43,6 @@ static char s_temp_str[16] = "--°C";
 #define COL_AMBER GColorOrange
 #define COL_DARK_AMBER GColorWindsorTan
 #define COL_RED GColorRed
-#define COL_DIM_SEG GColorBulgarianRose
 
 // Helper: Draw a flat-topped hexagon centered at (cx, cy) with radius r
 static void draw_hex(GContext *ctx, int cx, int cy, int r, int stroke_w,
@@ -142,10 +141,11 @@ static void draw_digit(GContext *ctx, int x, int y, int w, int h, int thick,
             thick) // 6: Middle
   };
 
+  graphics_context_set_fill_color(ctx, COL_RED);
   for (int i = 0; i < 7; i++) {
-    bool on = (mask >> i) & 1;
-    graphics_context_set_fill_color(ctx, on ? COL_RED : COL_DIM_SEG);
-    graphics_fill_rect(ctx, segs[i], 1, GCornersAll);
+    if ((mask >> i) & 1) {
+      graphics_fill_rect(ctx, segs[i], 1, GCornersAll);
+    }
   }
 }
 
@@ -230,10 +230,11 @@ static void canvas_update_proc(Layer *layer, GContext *ctx) {
   draw_digit(ctx, 15, 94, 28, 36, 4, h1, (h1 == 0));
   draw_digit(ctx, 48, 94, 28, 36, 4, h2, false);
 
-  graphics_context_set_fill_color(ctx,
-                                  (s_seconds % 2 == 0) ? COL_RED : COL_DIM_SEG);
-  graphics_fill_rect(ctx, GRect(81, 102, 5, 5), 0, GCornerNone);
-  graphics_fill_rect(ctx, GRect(81, 117, 5, 5), 0, GCornerNone);
+  if (s_seconds % 2 == 0) {
+    graphics_context_set_fill_color(ctx, COL_RED);
+    graphics_fill_rect(ctx, GRect(81, 102, 5, 5), 0, GCornerNone);
+    graphics_fill_rect(ctx, GRect(81, 117, 5, 5), 0, GCornerNone);
+  }
 
   draw_digit(ctx, 91, 94, 28, 36, 4, s_minutes / 10, false);
   draw_digit(ctx, 124, 94, 28, 36, 4, s_minutes % 10, false);
