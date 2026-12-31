@@ -1,0 +1,7 @@
+Initial release of MAGI-01 NERV for Pebble Time 2 (emery):
+- MAGI-01 MELCHIOR HUD layout with NERV hexagonal emblem
+- Custom 7-segment clock with live seconds and 12h/24h mode
+- 10-segment battery chevron bar and percentage indicator
+- Bilingual EN/JP weekday and Japanese date
+- Bluetooth connection status with disconnect vibration alert
+- Live temperature via the built-in Pebble Weather plugin

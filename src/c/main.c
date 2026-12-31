@@ -7,16 +7,9 @@ static GFont s_font_jp_12;
 static GFont s_font_jp_10;
 
 // Persistent storage keys
-#define PERSIST_KEY_TEMP_C_X10 1
-#define PERSIST_KEY_TEMP_TIMESTAMP 2
-#define PERSIST_KEY_TEMP_UNIT 3
+#define PERSIST_KEY_TEMP_STR 5
+#define PERSIST_KEY_TEMP_TIMESTAMP 6
 #define WEATHER_CACHE_MAX_AGE_SEC (6 * 60 * 60)
-
-typedef enum {
-  TEMP_UNIT_AUTO = 0,
-  TEMP_UNIT_CELSIUS = 1,
-  TEMP_UNIT_FAHRENHEIT = 2
-} TempUnitMode;
 
 static const char *WEEKDAY_EN[7] = {"SUN", "MON", "TUE", "WED",
                                     "THU", "FRI", "SAT"};
@@ -31,11 +24,9 @@ static int s_battery_level = 82;
 static bool s_bt_connected = true;
 static char s_weekday_str[24] = "TUE // 火曜";
 static char s_date_jp[24] = "12月29日";
-static int s_temp_c_x10 = 0;
 static bool s_has_temp = false;
 static time_t s_temp_timestamp = 0;
-static TempUnitMode s_temp_unit = TEMP_UNIT_AUTO;
-static char s_temp_str[16] = "--°C";
+static char s_temp_str[16] = "--°";
 
 // Color Palette (Pebble 64-color equivalents)
 #define COL_BG GColorBlack
@@ -342,58 +333,22 @@ static void canvas_update_proc(Layer *layer, GContext *ctx) {
 }
 
 // ==========================================
-// WEATHER & SETTINGS HELPERS
+// WEATHER HELPERS
 // ==========================================
-static bool use_fahrenheit(void) {
-  if (s_temp_unit == TEMP_UNIT_FAHRENHEIT) {
-    return true;
-  }
-  if (s_temp_unit == TEMP_UNIT_CELSIUS) {
-    return false;
-  }
-#if defined(PBL_HEALTH)
-  return health_service_get_measurement_system_for_display(
-             HealthMetricWalkedDistanceMeters) == MeasurementSystemImperial;
-#else
-  return false;
-#endif
-}
-
-static void format_temperature(void) {
-  bool is_f = use_fahrenheit();
-  if (!s_has_temp) {
-    snprintf(s_temp_str, sizeof(s_temp_str), "--°%s", is_f ? "F" : "C");
-    return;
-  }
-  int display_temp;
-  if (is_f) {
-    int scaled = s_temp_c_x10 * 9;
-    display_temp = (scaled + (scaled >= 0 ? 25 : -25)) / 50 + 32;
-  } else {
-    display_temp = (s_temp_c_x10 + (s_temp_c_x10 >= 0 ? 5 : -5)) / 10;
-  }
-  snprintf(s_temp_str, sizeof(s_temp_str), "%d°%s", display_temp,
-           is_f ? "F" : "C");
-}
-
 static void load_persisted_state(void) {
-  if (persist_exists(PERSIST_KEY_TEMP_UNIT)) {
-    int unit = persist_read_int(PERSIST_KEY_TEMP_UNIT);
-    if (unit >= TEMP_UNIT_AUTO && unit <= TEMP_UNIT_FAHRENHEIT) {
-      s_temp_unit = (TempUnitMode)unit;
-    }
-  }
-  if (persist_exists(PERSIST_KEY_TEMP_C_X10) &&
+  if (persist_exists(PERSIST_KEY_TEMP_STR) &&
       persist_exists(PERSIST_KEY_TEMP_TIMESTAMP)) {
     time_t saved_ts = (time_t)persist_read_int(PERSIST_KEY_TEMP_TIMESTAMP);
     time_t now = time(NULL);
     if (now >= saved_ts && (now - saved_ts) <= WEATHER_CACHE_MAX_AGE_SEC) {
-      s_temp_c_x10 = persist_read_int(PERSIST_KEY_TEMP_C_X10);
-      s_temp_timestamp = saved_ts;
-      s_has_temp = true;
+      int bytes = persist_read_string(PERSIST_KEY_TEMP_STR, s_temp_str,
+                                      sizeof(s_temp_str));
+      if (bytes > 0 && s_temp_str[0] != '\0') {
+        s_temp_timestamp = saved_ts;
+        s_has_temp = true;
+      }
     }
   }
-  format_temperature();
 }
 
 static void request_weather_update(void) {
@@ -409,32 +364,19 @@ static void request_weather_update(void) {
 
 static void inbox_received_callback(DictionaryIterator *iterator,
                                     void *context) {
-  bool dirty = false;
-
   Tuple *temp_t = dict_find(iterator, MESSAGE_KEY_Temperature);
-  if (temp_t) {
-    s_temp_c_x10 = (int)temp_t->value->int32;
-    s_has_temp = true;
-    s_temp_timestamp = time(NULL);
-    persist_write_int(PERSIST_KEY_TEMP_C_X10, s_temp_c_x10);
-    persist_write_int(PERSIST_KEY_TEMP_TIMESTAMP, (int)s_temp_timestamp);
-    format_temperature();
-    dirty = true;
-  }
-
-  Tuple *unit_t = dict_find(iterator, MESSAGE_KEY_TemperatureUnit);
-  if (unit_t) {
-    int unit = (int)unit_t->value->int32;
-    if (unit >= TEMP_UNIT_AUTO && unit <= TEMP_UNIT_FAHRENHEIT) {
-      s_temp_unit = (TempUnitMode)unit;
-      persist_write_int(PERSIST_KEY_TEMP_UNIT, unit);
-      format_temperature();
-      dirty = true;
+  if (temp_t && temp_t->type == TUPLE_CSTRING && temp_t->length > 1) {
+    const char *temp_str = temp_t->value->cstring;
+    if (temp_str[0] != '\0') {
+      snprintf(s_temp_str, sizeof(s_temp_str), "%s", temp_str);
+      s_has_temp = true;
+      s_temp_timestamp = time(NULL);
+      persist_write_string(PERSIST_KEY_TEMP_STR, s_temp_str);
+      persist_write_int(PERSIST_KEY_TEMP_TIMESTAMP, (int)s_temp_timestamp);
+      if (s_canvas_layer) {
+        layer_mark_dirty(s_canvas_layer);
+      }
     }
-  }
-
-  if (dirty && s_canvas_layer) {
-    layer_mark_dirty(s_canvas_layer);
   }
 }
 
@@ -471,13 +413,6 @@ static void update_time() {
            WEEKDAY_JP[wday]);
   snprintf(s_date_jp, sizeof(s_date_jp), "%d月%d日", tick_time->tm_mon + 1,
            tick_time->tm_mday);
-
-  if (tick_time->tm_sec == 0) {
-    format_temperature();
-    if (tick_time->tm_min % 30 == 0) {
-      request_weather_update();
-    }
-  }
 
   layer_mark_dirty(s_canvas_layer);
 }
@@ -554,7 +489,13 @@ static void init() {
   update_time();
 }
 
-static void deinit() { window_destroy(s_main_window); }
+static void deinit() {
+  tick_timer_service_unsubscribe();
+  battery_state_service_unsubscribe();
+  connection_service_unsubscribe();
+  app_message_deregister_callbacks();
+  window_destroy(s_main_window);
+}
 
 int main(void) {
   init();

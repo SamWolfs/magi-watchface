@@ -1,7 +1,13 @@
 {
   "name": "evangelion-watchface",
-  "author": "Stylow",
+  "author": "StyloW",
   "version": "1.0.0",
+  "description": "Evangelion MAGI-01 NERV watchface for Pebble Time 2 (emery) with 7-segment clock, battery chevrons, bilingual EN/JP date, Bluetooth status, and live weather.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SamWolfs/magi-watchface.git"
+  },
+  "license": "MIT",
   "keywords": [
     "pebble-app"
   ],
@@ -19,25 +25,11 @@
     "watchapp": {
       "watchface": true
     },
-    "capabilities": [
-      "location",
-      "configurable"
-    ],
     "usesPermissions": [
-      "Location",
-      "Health",
-      {
-        "name": "Internet",
-        "parameters": {
-          "domains": [
-            "api.open-meteo.com"
-          ]
-        }
-      }
+      "Location"
     ],
     "messageKeys": [
       "Temperature",
-      "TemperatureUnit",
       "RequestWeather"
     ],
     "resources": {

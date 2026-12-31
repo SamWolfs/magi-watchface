@@ -1,0 +1,12 @@
+An Evangelion-inspired MAGI-01 / NERV tactical HUD watchface for the Pebble Time 2.
+
+Features:
+- Custom 7-segment digital clock with live seconds, blinking colon, and automatic 12h/24h support
+- MAGI-01 MELCHIOR header with NERV hexagonal emblem and Bluetooth link status
+- 10-segment Internal Battery chevron gauge with exact percentage readout
+- Bilingual English / Japanese weekday and Japanese date display
+- Live local temperature via the built-in Pebble Weather plugin
+- Vibration alert and emergency status banner (非常事態 // BT) when Bluetooth disconnects
+
+Permissions:
+- Location: Used by the built-in Pebble Weather plugin to fetch your local temperature.

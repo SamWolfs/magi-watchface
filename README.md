@@ -1,45 +1,104 @@
-# evangelion-watchface
+# MAGI-01 NERV
 
-A Pebble watchapp/watchface written in C using the Pebble SDK.
+An Evangelion-inspired MAGI-01 / NERV tactical HUD watchface for the **Pebble Time 2 (`emery`)**, written in C using the Pebble SDK.
 
-## Building & running
+<p align="center">
+  <img src="store/emery_main.png" alt="MAGI-01 NERV watchface screenshot on Pebble Time 2 (emery)" width="200" height="228">
+</p>
+
+## Features
+
+- **MAGI-01 MELCHIOR Header & NERV Emblem**: Clean tactical header block paired with a hexagonal NERV emblem.
+- **7-Segment Digital Clock**: Custom-rendered red 7-segment digits with live seconds counter, blinking colon, and automatic 12h/24h time format support.
+- **Internal Battery Gauge**: 10-segment chevron meter (`主電源供給システム`) with exact percentage readout.
+- **Bilingual Date HUD**: English + Japanese weekday (`THU // 木曜`) and Japanese date (`12月31日`).
+- **Bluetooth Link Monitor**: Displays `NERV // NORMAL` / `LINK: OK` when connected, switches to `非常事態 // BT` / `LINK: ERR` with a double-pulse vibration alert on disconnect.
+- **Live Weather**: Subscribes to the built-in Pebble Weather plugin (`weather/location`) via PebbleKit JS and caches the latest temperature on-watch for up to 6 hours.
+
+## Supported Platforms
+
+- **emery** — Pebble Time 2 (200×228, 64-color rectangular display)
+
+## Permissions
+
+Declared under `manifestVersion: 2` in [`package.json`](package.json):
+
+- **`Location`**: Required by the built-in Pebble Weather plugin to provide local temperature readings. No third-party API keys or configuration page needed.
+
+## Building & Testing Locally
+
+Requires the Pebble SDK (`pebble-tool` + SDK 4.44+):
 
 ```sh
-pebble build                          # build for all targetPlatforms
-pebble install --emulator emery       # install on the emery emulator
-pebble install --cloudpebble --logs   # install to a paired phone
+# Build the .pbw package
+pebble build
+
+# Install and test on the emery emulator
+pebble install --emulator emery
+
+# Stream watch & PebbleKit JS logs
+pebble logs --emulator emery
+
+# Capture a native screenshot
+pebble screenshot --emulator emery --scale 1 --no-open screenshot.png
 ```
 
-## Target platforms
+> In headless Linux environments without X11, append `--vnc` to emulator commands (`pebble install --emulator emery --vnc`, etc.).
 
-`targetPlatforms` in `package.json` controls which watches you build for. The
-modern Pebble hardware is **emery** (Pebble Time 2), **gabbro** (Pebble Round
-2), and **flint** (Pebble 2 Duo); the original Pebble platforms (aplite,
-basalt, chalk, diorite) are included by default for backwards compatibility.
+## Publishing to the Repebble App Store
 
-With `"flexible": true` beside it, `any` builds one binary for every display,
-round and rectangular, in colour and in black and white, so the app also fills
-the display of watches newer than the SDK. Lay out from the window bounds rather
-than from a display size, use `PBL_IF_ROUND_ELSE()` and `COLOR_FALLBACK()` in
-code that runs rather than `#if defined(PBL_ROUND)`, and ask
-`platform_has_feature()` for what a watch has. An entry such as `rect~color`
-narrows the binary down to those displays. Run `pebble doctor` to find what ties
-the source to one display.
+Pre-built listing assets are stored in [`store/`](store/):
 
-## Project layout
+- [`store/emery_main.png`](store/emery_main.png) & [`store/emery_low_battery.png`](store/emery_low_battery.png) — native 200×228 screenshots
+- [`store/description.txt`](store/description.txt) — app store listing description
+- [`store/release-notes.txt`](store/release-notes.txt) — v1.0.0 release notes
 
+### Publish via CLI (`pebble publish`)
+
+1. Authenticate with your Repebble developer account:
+
+   ```sh
+   pebble login
+   ```
+
+2. Publish interactively (recommended for first release):
+
+   ```sh
+   pebble publish --is-published --release-notes "$(cat store/release-notes.txt)"
+   ```
+
+   Or publish non-interactively using the checked-in screenshots (no `ffmpeg` required):
+
+   ```sh
+   pebble publish \
+     --non-interactive \
+     --is-published \
+     --no-gif-all-platforms \
+     --description "$(cat store/description.txt)" \
+     --release-notes "$(cat store/release-notes.txt)" \
+     --screenshots store/emery_main.png store/emery_low_battery.png
+   ```
+
+   > Tip: To auto-capture a 7-second rollover GIF showing the live seconds counter and minute rollover instead, install `ffmpeg` and omit `--no-gif-all-platforms` and `--screenshots`.
+
+### Publish via Web Dashboard
+
+Alternatively, upload `build/evangelion-watchface.pbw` along with the assets in `store/` through the [Repebble Developer Dashboard](https://appstore-api.repebble.com/dashboard).
+
+## Project Structure
+
+```text
+src/c/main.c             Watchface rendering, state, and AppMessage handling
+src/pkjs/index.js        PebbleKit JS Weather plugin subscription
+resources/fonts/         PixelMplus10-Regular & PixelMplus12-Regular fonts
+resources/images/        NERV emblem bitmap
+store/                   Repebble App Store screenshots, description, and release notes
+package.json             Pebble manifest (UUID, permissions, resources, platforms)
+wscript                  Waf build script
 ```
-src/c/           C source for the watchapp
-src/pkjs/        PebbleKit JS (phone-side) source, if any
-worker_src/c/    Background worker source, if any
-resources/       Images, fonts, and other bundled resources
-package.json     Project metadata (UUID, platforms, resources, message keys)
-wscript          Build rules — usually no need to edit
-```
 
-By default this project is configured as a watchapp. To make it a watchface,
-set `pebble.watchapp.watchface` to `true` in `package.json`.
+## Credits & License
 
-## Documentation
-
-Full SDK docs, tutorials, and API reference: <https://developer.repebble.com>
+- Code is licensed under the **MIT License** — see [`LICENSE`](LICENSE).
+- Fonts: **PixelMplus10-Regular** and **PixelMplus12-Regular** by Itou Hiroki (`itouhiro`), derived from M+ BITMAP FONTS (M+ FONTS PROJECT), licensed under the M+ FONT LICENSE.
+- *Neon Genesis Evangelion*, *NERV*, and *MAGI* are trademarks of khara and their respective owners. This is an unofficial, non-commercial fan watchface.
